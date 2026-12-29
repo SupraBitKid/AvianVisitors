@@ -15,7 +15,14 @@ CATALOG = Path(__file__).resolve().parents[1] / "avian/frontend/assets/bundle-ca
 def catalog_page(request):
     catalog = json.loads((CATALOG / "catalog/bundles-v1.json").read_text())
     community = {**catalog, "packs": []}
-    original = next(pack for pack in catalog["packs"] if pack["id"] == "official-western-us-woodblock")
+    holiday = next(pack for pack in catalog["packs"] if pack["id"] == "official-holiday-woodblock-us")
+    for pack_id, label in [("holiday-woodblock", "United States and western Canada"),
+                           ("holiday-woodblock-florida", "Florida")]:
+        community["packs"].append({
+            **holiday, "id": pack_id, "review": "community",
+            "coverage": {"label": label, "group": "North America", "region_codes": ["US"]},
+        })
+    original = next(pack for pack in catalog["packs"] if pack["id"] == "official-japanese-woodblock-us")
     for region, code in [("Germany", "DE"), ("Iberia", "ES")]:
         pack = deepcopy(original)
         pack.update(id="community-test-" + region.lower(), review="community", contributor="test",
@@ -42,10 +49,35 @@ def catalog_page(request):
             page.goto("https://catalog.test/assets/bundle-catalog/index.html")
             page.get_by_role("button", name="Japanese Woodblock Official", exact=True).click()
             panel = page.locator("#style-panel-japanese-woodblock")
-            pw.expect(panel.locator(".bundle-region-check")).to_have_count(3)
+            pw.expect(panel.locator(".bundle-region-check")).to_have_count(5)
             yield page, panel
         finally:
             browser.close()
+
+
+@pytest.mark.parametrize("style", ["Japanese Woodblock", "Evolutionary Impressionist", "Holiday Woodblock"])
+@pytest.mark.parametrize("label,code", [("Canada", "ca"), ("United States", "us"), ("Mexico", "mx")])
+def test_official_country_command(catalog_page, label, code, style):
+    page, panel = catalog_page
+    slug = style.lower().replace(" ", "-")
+    if style != "Japanese Woodblock":
+        page.get_by_role("button", name=f"{style} Official", exact=True).click()
+        panel = page.locator(f"#style-panel-{slug}")
+    panel.locator(".bundle-command-trigger").click()
+    panel.get_by_role("checkbox", name=label, exact=True).check()
+    expected = f"sudo avian-bundle use 'official-{slug}-{code}'"
+    pw.expect(panel.get_by_role("dialog", name="Install command").locator("code")).to_have_text(expected)
+    assert page.evaluate("navigator.clipboard.readText()") == expected
+
+
+def test_holiday_countries_replace_only_the_legacy_listing(catalog_page):
+    page, _ = catalog_page
+    page.get_by_role("button", name="Holiday Woodblock Official", exact=True).click()
+    panel = page.locator("#style-panel-holiday-woodblock")
+    pw.expect(panel.locator(".avbc-bird img")).to_have_count(6)
+    panel.locator(".bundle-use").click()
+    pw.expect(panel.locator(".bundle-region-check")).to_have_count(4)
+    pw.expect(panel.get_by_role("checkbox", name="Florida", exact=True)).to_be_visible()
 
 
 @pytest.mark.parametrize("keyboard", [False, True])

@@ -35,26 +35,34 @@ const catalog = JSON.parse(text('catalog/bundles-v1.json'));
 const geometry = JSON.parse(text('catalog/bundle-preview-geometry-v1.json'));
 assert.equal(catalog.format, 'avian-visitors-bundle-catalog');
 assert.equal(catalog.format_version, 1);
-assert.equal(catalog.packs.length, 12, 'the current public catalog has twelve regional packs');
+assert.equal(catalog.packs.length, 19);
 const styles = new Map();
 for (const pack of catalog.packs) {
   if (!styles.has(pack.style.id)) styles.set(pack.style.id, []);
   styles.get(pack.style.id).push(pack);
 }
-assert.deepEqual([...styles.keys()], ['japanese-woodblock', 'evolutionary-impressionist', 'birds-of-america']);
-assert.equal(styles.get('japanese-woodblock').length, 10);
-assert.equal(styles.get('evolutionary-impressionist').length, 1);
+assert.deepEqual([...styles.keys()], ['japanese-woodblock', 'evolutionary-impressionist', 'holiday-woodblock', 'birds-of-america']);
+assert.equal(styles.get('japanese-woodblock').length, 12);
+assert.equal(styles.get('evolutionary-impressionist').length, 3);
+assert.equal(styles.get('holiday-woodblock').length, 3);
 
 const official = catalog.packs.filter((pack) => pack.review === 'official');
-assert.equal(official.length, 3);
+assert.equal(official.length, 10);
 assert.deepEqual(Object.fromEntries(official.map((pack) => [pack.id, pack.availability])), {
-  'official-western-us-woodblock': 'installable',
-  'official-western-us-impressionist': 'installable',
+  'official-japanese-woodblock-ca': 'installable',
+  'official-japanese-woodblock-us': 'installable',
+  'official-japanese-woodblock-mx': 'installable',
+  'official-evolutionary-impressionist-ca': 'installable',
+  'official-evolutionary-impressionist-us': 'installable',
+  'official-evolutionary-impressionist-mx': 'installable',
+  'official-holiday-woodblock-ca': 'installable',
+  'official-holiday-woodblock-us': 'installable',
+  'official-holiday-woodblock-mx': 'installable',
   'official-birds-of-america': 'installable',
 }, 'all immutable official bundles remain available from the public catalog');
 for (const pack of official) {
   assert.ok(pack.manifest && /^[0-9a-f]{64}$/.test(pack.manifest.sha256));
-  assert.equal(pack.previews.length, 6, `${pack.id} must retain the six-bird collage`);
+  assert.equal(pack.previews.length, pack.id.endsWith('-ca') ? 5 : 6, pack.id);
   for (const preview of pack.previews) {
     assert.match(preview.url, /^\/assets\/bundle-catalog\/bundle-previews\/[a-z0-9._-]+[.]png$/);
     assert.ok(fs.existsSync(path.join(vendor, preview.url.replace('/assets/bundle-catalog/', ''))));
@@ -63,8 +71,9 @@ for (const pack of official) {
 }
 const vendoredPreviews = Object.keys(manifest.output_sha256)
   .filter((relative) => relative.startsWith('bundle-previews/') && relative.endsWith('.png'));
-assert.equal(vendoredPreviews.length, 39,
-  'all twenty-one catalog thumbnails and eighteen nested collage renders are vendored');
+assert.equal(vendoredPreviews.length, 52,
+  'all twenty-eight catalog thumbnails and twenty-four nested collage renders are vendored');
+let holidayBytes = 0;
 let collageBytes = 0;
 let historicalBytes = 0;
 for (const [sourceUrl, item] of Object.entries(geometry.items || {})) {
@@ -77,6 +86,7 @@ for (const [sourceUrl, item] of Object.entries(geometry.items || {})) {
   const renderRelative = item.render_url.replace('/assets/bundle-catalog/', '');
   const render = read(renderRelative);
   if (sourceUrl.includes('birds-of-america')) historicalBytes += render.length;
+  else if (sourceUrl.includes('holiday-woodblock')) holidayBytes += render.length;
   else collageBytes += render.length;
   assert.equal(sha(render), item.sha256, `geometry digest drift: ${renderRelative}`);
   assert.equal(render.subarray(1, 4).toString('ascii'), 'PNG');
@@ -86,6 +96,7 @@ for (const [sourceUrl, item] of Object.entries(geometry.items || {})) {
   assert.equal(render[25], 6, `collage alpha drift: ${renderRelative}`);
 }
 assert.ok(historicalBytes < 2_500_000, 'historical collage stays below 2.5 MB');
+assert.ok(holidayBytes > 0 && holidayBytes < 1_500_000, 'holiday collage stays below 1.5 MB');
 assert.ok(collageBytes < 3_500_000,
   `twelve lossless collage renders stay beneath the 3.5 MB budget (${collageBytes})`);
 const discoveryOnly = catalog.packs.filter((pack) => pack.review !== 'official');

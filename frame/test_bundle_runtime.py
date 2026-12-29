@@ -262,6 +262,42 @@ class FrameBundleRuntimeTests(unittest.TestCase):
     def test_vendored_catalog_uses_install_payloads_and_rejects_discovery_urls(self) -> None:
         catalog = bundle_runtime._vendor_catalog()
         expected = {
+            "official-japanese-woodblock-ca": (
+                "d7d08b13c03f119e82cff04f5d09271325b220f8747b7105fff936d05c0f4bd3",
+                228936,
+            ),
+            "official-japanese-woodblock-us": (
+                "2700b0c534d3f4a77bd76eba3315302f9f474e9c1a15713d65da47f6b02622cf",
+                383770,
+            ),
+            "official-japanese-woodblock-mx": (
+                "d5e80b36e532f9713a44f68ccef59702d70ed837da107720920474ca73428131",
+                365241,
+            ),
+            "official-evolutionary-impressionist-ca": (
+                "3e638bc1c22b47dae0433030ce1e8a1641afaff31b0e1e1639d0fa99af94775c",
+                229003,
+            ),
+            "official-evolutionary-impressionist-us": (
+                "ac4dbe0942bee1855d9171e2a0f9228e77f53821f41662556a326b67c1ec29b4",
+                383838,
+            ),
+            "official-evolutionary-impressionist-mx": (
+                "23c7f045df94bc159987fece1ccf569fac6d2d53d1849094a275b0f336f894fd",
+                365308,
+            ),
+            "official-holiday-woodblock-ca": (
+                "2e74faff0730be3ce6646a3055599d2d0f95a554a3c8d42c7f231baed953776d",
+                229207,
+            ),
+            "official-holiday-woodblock-us": (
+                "65c4f9e0b84dbd3bde4010aa9d92b246d4c249c3f852034a501a4dc9394fc676",
+                384116,
+            ),
+            "official-holiday-woodblock-mx": (
+                "48ee0b38f1b0654a5c1d331d87b29790e539b9fe820da2a6363efde91d23df48",
+                365513,
+            ),
             "official-birds-of-america": (
                 "f367d5fa8c80aa2296dcf3750313d9b65b409a59135d203ac2ba6bd08a220847",
                 175796,
